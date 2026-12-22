@@ -23,8 +23,10 @@ jobs:
 
             const failures = [];
             const title = context.payload.pull_request.title;
+            const dependabot = context.payload.pull_request.user.login === 'dependabot[bot]';
+            const securityUpdate = /^Bump .+/.test(title);
 
-            if (!allowed.test(title) && !allowedSpecial.test(title)) {
+            if (!allowed.test(title) && !allowedSpecial.test(title) && !(dependabot && securityUpdate)) {
               failures.push(`PR title: ${title}`);
             }
 
@@ -37,7 +39,8 @@ jobs:
 
             for (const commit of commits) {
               const subject = commit.commit.message.split('\n')[0];
-              if (!allowed.test(subject) && !allowedSpecial.test(subject)) {
+              const botSecurityCommit = dependabot && commit.author?.login === 'dependabot[bot]' && /^Bump .+/.test(subject);
+              if (!allowed.test(subject) && !allowedSpecial.test(subject) && !botSecurityCommit) {
                 failures.push(`${commit.sha.substring(0, 7)}: ${subject}`);
               }
             }
